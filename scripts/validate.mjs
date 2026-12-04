@@ -82,6 +82,15 @@ for (const [id, t] of Object.entries(RM.topics)) {
       errors.push(`${where}: hi must be ["label", "https://...", "optional note"].`);
     }
   }
+  for (const [field, labelA, labelB] of [["ex", "prompt", "solution"], ["iv", "question", "answer"]]) {
+    if (t[field] === undefined) continue;
+    if (!Array.isArray(t[field]) || !t[field].length) { errors.push(`${where}: ${field} must be a non-empty array.`); continue; }
+    for (const pair of t[field]) {
+      if (!Array.isArray(pair) || !isText(pair[0]) || !isText(pair[1])) {
+        errors.push(`${where}: each ${field} entry must be ["${labelA}", "${labelB}"].`);
+      }
+    }
+  }
 }
 
 const lineIds = new Set();
@@ -143,12 +152,17 @@ if (unused.length) notes.push(`Topics not used by any roadmap yet: ${unused.join
 
 const urls = new Set();
 let hindi = 0;
+let exTopics = 0;
+let ivTopics = 0;
+let ivCards = 0;
 for (const t of Object.values(RM.topics)) {
   for (const r of t.res || []) urls.add(r[1]);
   if (t.hi) { urls.add(t.hi[1]); hindi++; }
+  if (Array.isArray(t.ex) && t.ex.length) exTopics++;
+  if (Array.isArray(t.iv) && t.iv.length) { ivTopics++; ivCards += t.iv.length; }
 }
 
-console.log(`Loaded ${scripts.length} data files: ${Object.keys(RM.topics).length} topics (${hindi} with a Hindi pick), ${RM.roadmaps.length} roadmaps, ${urls.size} unique links.`);
+console.log(`Loaded ${scripts.length} data files: ${Object.keys(RM.topics).length} topics (${hindi} with a Hindi pick, ${exTopics} with exercises, ${ivTopics} with ${ivCards} interview cards), ${RM.roadmaps.length} roadmaps, ${urls.size} unique links.`);
 for (const line of stats) console.log("  " + line);
 for (const n of notes) console.log("Note: " + n);
 

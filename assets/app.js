@@ -415,6 +415,28 @@
       "</div>";
   }
 
+  // Hands-on exercises: prompt always visible, solution revealed on demand.
+  function drillsHTML(t) {
+    const ex = t.ex || [];
+    if (!ex.length) return "";
+    return '<details class="drills"><summary><span class="sec-ic" aria-hidden="true">&#9998;</span>Exercises<span class="sec-n">' + ex.length + "</span></summary>" +
+      '<ol class="drill-list">' + ex.map((e) =>
+        '<li class="drill"><p class="drill-q">' + esc(e[0]) + "</p>" +
+        '<details class="reveal"><summary>Show what good looks like</summary><div class="reveal-body"><p>' + esc(e[1]) + "</p></div></details></li>"
+      ).join("") + "</ol></details>";
+  }
+
+  // Interview questions: click a card to reveal the model answer. Drilled one at a time in Practice.
+  function ivHTML(t) {
+    const iv = t.iv || [];
+    if (!iv.length) return "";
+    return '<details class="ivq"><summary><span class="sec-ic" aria-hidden="true">?</span>Interview questions<span class="sec-n">' + iv.length + "</span></summary>" +
+      '<ul class="iv-list">' + iv.map((q) =>
+        '<li class="ivcard"><details><summary><span class="iv-q">' + esc(q[0]) + '</span><span class="iv-flip" aria-hidden="true">Reveal</span></summary>' +
+        '<div class="iv-a"><span class="iv-a-label">Answer</span><p>' + esc(q[1]) + "</p></div></details></li>"
+      ).join("") + "</ul></details>";
+  }
+
   function rowHTML(id, countKey, p, titleHTML) {
     return '<summary class="row"><span class="row-mark" aria-hidden="true"></span>' +
       '<span class="row-title">' + titleHTML + '</span><span class="here-tag">You are here</span>' +
@@ -437,6 +459,8 @@
         learnHTML(t) +
         '<ul class="items">' + items.map(itemHTML).join("") + "</ul>" +
         (t.tip ? '<p class="tip">' + esc(t.tip) + "</p>" : "") +
+        drillsHTML(t) +
+        ivHTML(t) +
         '<div class="block-actions">' +
           (others.length ? '<span class="interchange">Also on ' + others.map((o) =>
             '<a class="badge badge-sm" ' + lineAttrs(o) + ' href="#/r/' + o.id + "/" + tid + '" title="' + esc(o.title) + '">' + esc(o.code) + "</a>").join("") + "</span>" : "") +
@@ -474,7 +498,9 @@
 
   function renderNav(rt) {
     const onToday = rt.view === "today";
+    const onPractice = rt.view === "practice";
     let html = '<a class="navlink navlink-today' + (onToday ? " is-current" : "") + '" href="#/"' + (onToday ? ' aria-current="page"' : "") + ">Today</a>";
+    html += '<a class="navlink navlink-practice' + (onPractice ? " is-current" : "") + '" href="#/practice"' + (onPractice ? ' aria-current="page"' : "") + ">Practice</a>";
     lines.forEach((r) => {
       const cur = rt.view === "line" && rt.line.id === r.id;
       html += '<a class="navlink' + (cur ? " is-current" : "") + '" href="#/r/' + r.id + '" title="' + esc(r.title) + '"' +
@@ -635,11 +661,15 @@
     const focus = focusLine();
     const act = activity();
     const anyTicks = Object.keys(state.items).some((k) => state.items[k][0] === 1);
+    const cards = ivTotal();
     return '<div class="today" ' + lineAttrs(focus) + ">" +
       (ui.calibrate ? calibBannerHTML() : "") +
       nextStopHTML(focus) +
       (anyTicks ? "" : onboardingHTML(focus)) +
       pulseHTML(act) +
+      (cards ? '<a class="practice-cta" href="#/practice"><div class="pc-text"><h2>Drill ' + cards + " interview questions</h2>" +
+        "<p>Flip a card, answer out loud, self-score. The fastest way to stop freezing on your own projects.</p></div>" +
+        '<span class="pc-go">Open Practice &rarr;</span></a>' : "") +
       heatHTML(act) +
       networkHTML() +
       (token() ? "" : '<p class="aside">Progress is saved in this browser only. <button type="button" class="linkbtn" data-act="open-settings">Connect GitHub</button> to see it on every device.</p>') +
@@ -694,6 +724,7 @@
       "</header>" +
       '<div class="toolbar">' +
         (nu ? '<button type="button" class="btn btn-solid btn-sm" data-act="go-here">Go to my stop</button>' : "") +
+        '<a class="btn btn-sm" href="#/r/' + r.id + '/practice">Practice this line</a>' +
         '<input type="search" class="filter" data-act="filter" placeholder="Filter topics and projects" aria-label="Filter topics and projects">' +
         '<label class="toggle"><input type="checkbox" data-act="hide-done"' + (ui.hideDone ? " checked" : "") + "> Hide finished</label>" +
         '<label class="toggle"><input type="checkbox" data-act="calibrate"' + (ui.calibrate ? " checked" : "") + "> Calibration mode</label>" +
@@ -704,11 +735,116 @@
       "</div>";
   }
 
+  /* ---------- practice mode ---------- */
+
+  let practice = null;
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+    }
+    return a;
+  }
+
+  function practiceTopicIds(r) {
+    if (!r) return Object.keys(topics);
+    const ids = [];
+    const seen = new Set();
+    r.phases.forEach((ph) => ph.topics.concat(ph.extra).forEach((tid) => {
+      if (!seen.has(tid)) { seen.add(tid); ids.push(tid); }
+    }));
+    return ids;
+  }
+
+  function collectCards(r) {
+    const cards = [];
+    practiceTopicIds(r).forEach((tid) => {
+      const t = topics[tid];
+      if (t && Array.isArray(t.iv)) t.iv.forEach((q) => cards.push({ q: q[0], a: q[1], tid, title: t.title }));
+    });
+    return cards;
+  }
+
+  const ivTotal = () => collectCards(null).length;
+
+  function startPractice(r) {
+    practice = {
+      lineId: r ? r.id : "*", lineTitle: r ? r.title : "All lines",
+      cards: shuffle(collectCards(r)), i: 0, revealed: false, right: 0, wrong: 0, missed: []
+    };
+  }
+
+  function practicePicker(r) {
+    return '<label class="pr-switch">Practice <select data-act="practice-line">' +
+      '<option value="*"' + (r ? "" : " selected") + ">All lines</option>" +
+      lines.map((l) => '<option value="' + l.id + '"' + (r && l.id === r.id ? " selected" : "") + ">" + esc(l.title) + "</option>").join("") +
+      "</select></label>";
+  }
+
+  function practiceHTML() {
+    const pr = practice;
+    const r = lineById[pr.lineId];
+    const attrs = lineAttrs(r || focusLine());
+    const head = '<header class="pr-head"><div><p class="pr-eyebrow">Interview practice</p>' +
+      '<h1 class="pr-line">' + esc(pr.lineTitle) + "</h1></div>" + practicePicker(r) + "</header>";
+
+    if (!pr.cards.length) {
+      return '<div class="practice" ' + attrs + ">" + head +
+        '<p class="pr-empty">No interview cards on this line yet. Switch to <strong>All lines</strong>, or try the Gen AI and Resume lines.</p></div>';
+    }
+
+    if (pr.i >= pr.cards.length) {
+      const total = pr.right + pr.wrong;
+      const score = total ? Math.round((pr.right / total) * 100) : 0;
+      const verdict = score >= 90 ? "Interview-ready on this set." : score >= 70 ? "Solid. Review the misses and go again." : "Good start. The misses are where the learning is.";
+      return '<div class="practice" ' + attrs + ">" + head +
+        '<section class="pr-done"><div class="pr-ring" style="--score:' + score + '"><span>' + score + "%</span></div>" +
+          "<h2>" + pr.right + " of " + total + " recalled</h2><p class=\"pr-verdict\">" + esc(verdict) + "</p>" +
+          '<div class="pr-done-btns"><button type="button" class="btn btn-solid" data-act="practice-restart">Practice again</button>' +
+          (pr.missed.length ? '<button type="button" class="btn" data-act="practice-missed">Review ' + pr.missed.length + " missed</button>" : "") +
+          '<a class="btn btn-quiet" href="#/">Back to Today</a></div></section></div>';
+    }
+
+    const c = pr.cards[pr.i];
+    const n = pr.cards.length;
+    const width = Math.round((pr.i / n) * 100);
+    const controls = pr.revealed
+      ? '<div class="pr-grade"><button type="button" class="btn pr-no" data-act="score-wrong">Didn\'t know</button>' +
+        '<button type="button" class="btn pr-yes" data-act="score-right">I knew it</button></div>'
+      : '<button type="button" class="btn btn-solid pr-reveal" data-act="reveal-answer">Reveal answer</button>';
+    return '<div class="practice" ' + attrs + ">" + head +
+      '<div class="pr-progress"><div class="pr-meter" aria-hidden="true"><span style="width:' + width + '%"></span></div>' +
+        '<p class="pr-count">Card ' + (pr.i + 1) + " of " + n + '<span class="pr-score"><span class="pr-s-yes">' + pr.right + " known</span> &middot; <span class=\"pr-s-no\">" + pr.wrong + " to review</span></span></p></div>" +
+      '<div class="pr-card' + (pr.revealed ? " is-flipped" : "") + '">' +
+        '<div class="pr-face pr-front"><span class="pr-tag">Question</span><p class="pr-q">' + esc(c.q) + "</p>" +
+          '<p class="pr-src">' + esc(c.title) + "</p></div>" +
+        '<div class="pr-face pr-back"><span class="pr-tag">Answer</span><div class="pr-a">' + esc(c.a) + "</div></div>" +
+      "</div>" +
+      '<div class="pr-controls">' + controls + '<p class="pr-hint">Answer honestly &mdash; the score only means something if you do. Press <kbd>Space</kbd> to reveal.</p></div>' +
+      "</div>";
+  }
+
+  function sizePracticeCard() {
+    const card = $(".pr-card", main);
+    if (!card) return;
+    const front = $(".pr-front", card);
+    const back = $(".pr-back", card);
+    if (!front || !back) return;
+    card.style.height = "auto";
+    card.style.height = Math.max(front.offsetHeight, back.offsetHeight) + "px";
+  }
+
   /* ---------- rendering: router ---------- */
 
   function route() {
     const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
-    if (parts[0] === "r" && lineById[parts[1]]) return { view: "line", line: lineById[parts[1]], target: parts[2] || "" };
+    if (parts[0] === "practice") return { view: "practice", line: null };
+    if (parts[0] === "r" && lineById[parts[1]]) {
+      if (parts[2] === "practice") return { view: "practice", line: lineById[parts[1]] };
+      return { view: "line", line: lineById[parts[1]], target: parts[2] || "" };
+    }
     return { view: "today" };
   }
 
@@ -717,6 +853,17 @@
   function render() {
     const rt = route();
     renderNav(rt);
+    if (rt.view === "practice") {
+      const want = rt.line ? rt.line.id : "*";
+      if (!practice || practice.lineId !== want) startPractice(rt.line);
+      const viewKey = "practice:" + want;
+      main.innerHTML = practiceHTML();
+      document.title = "Practice | Roadmaps";
+      sizePracticeCard();
+      if (viewKey !== lastViewKey) window.scrollTo(0, 0);
+      lastViewKey = viewKey;
+      return;
+    }
     const viewKey = rt.view === "line" ? "line:" + rt.line.id : "today";
     if (rt.view === "line") {
       main.innerHTML = lineHTML(rt.line);
@@ -929,6 +1076,8 @@
       applyTheme(t.value);
     } else if (act === "import") {
       importFile(t);
+    } else if (act === "practice-line") {
+      location.hash = t.value === "*" ? "#/practice" : "#/r/" + t.value + "/practice";
     }
   });
 
@@ -993,6 +1142,29 @@
       case "disconnect": disconnect(); break;
       case "export": exportState(); break;
       case "reset": resetAll(); break;
+      case "reveal-answer":
+        if (practice) { practice.revealed = true; render(); }
+        break;
+      case "score-right":
+      case "score-wrong":
+        if (practice && practice.i < practice.cards.length) {
+          const card = practice.cards[practice.i];
+          if (act === "score-right") practice.right++; else { practice.wrong++; practice.missed.push(card); }
+          practice.i++;
+          practice.revealed = false;
+          render();
+        }
+        break;
+      case "practice-restart": startPractice(route().line); render(); break;
+      case "practice-missed":
+        if (practice && practice.missed.length) {
+          practice = {
+            lineId: practice.lineId, lineTitle: practice.lineTitle,
+            cards: shuffle(practice.missed), i: 0, revealed: false, right: 0, wrong: 0, missed: []
+          };
+          render();
+        }
+        break;
       default: break;
     }
   });
@@ -1017,12 +1189,20 @@
   }, true);
 
   document.addEventListener("keydown", (e) => {
-    if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
     const tag = document.activeElement ? document.activeElement.tagName : "";
-    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+    if (e.key === " " && !typing && route().view === "practice" && practice && !practice.revealed && practice.i < practice.cards.length) {
+      e.preventDefault();
+      practice.revealed = true;
+      render();
+      return;
+    }
+    if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || typing) return;
     const filter = $(".filter");
     if (filter) { e.preventDefault(); filter.focus(); }
   });
+
+  window.addEventListener("resize", () => { if (route().view === "practice") sizePracticeCard(); });
 
   window.addEventListener("hashchange", () => {
     render();

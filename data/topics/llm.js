@@ -18,6 +18,15 @@ RM.addTopics({
       ["Hugging Face LLM Course", "https://huggingface.co/learn/llm-course", "course"],
       ["Illustrating RLHF (Hugging Face)", "https://huggingface.co/blog/rlhf", "article"]
     ],
+    ex: [
+      ["Tokenize the same sentence with two different tokenizers (e.g. GPT-2 BPE and a Llama tokenizer) and compare the token counts. Find one word that splits oddly.", "Different token counts for identical text, and at least one surprising split (numbers, emoji, non-English, or a rare word broken into sub-pieces). This is why token count — and cost — varies by model, and why some tasks fail on tokenization alone."],
+      ["Take one prompt, call a model at temperature 0, 0.7 and 1.2, five times each, and describe how the variety changes.", "Temperature 0 is near-deterministic and repetitive; higher temperature spreads probability mass so outputs diverge and get more creative/risky. You should connect this to top-p/top-k truncating the distribution before sampling."]
+    ],
+    iv: [
+      ["What is pretraining, and how does it differ from post-training?", "Pretraining is self-supervised next-token prediction over a huge text corpus — it teaches the model language, facts and reasoning patterns but not how to be a helpful assistant. Post-training then aligns it: supervised fine-tuning on instruction/response pairs teaches it to follow instructions, and preference methods (RLHF, DPO) tune it toward responses humans prefer. The base model knows a lot; post-training makes it usable and safe."],
+      ["Why do LLMs hallucinate?", "The model is trained to produce the most probable next token, not to signal uncertainty, so when it lacks the fact it still generates fluent, plausible text. It has no built-in notion of 'I don't know' unless trained for it, and its knowledge is frozen at training time with no grounding in a source. Mitigations: ground it with retrieval (RAG), let it cite and abstain, lower temperature, and evaluate faithfulness — but you can't fully eliminate it, only manage it."],
+      ["What do temperature, top-p and top-k do during sampling?", "They control how the next token is drawn from the model's probability distribution. Temperature rescales the logits: low (->0) sharpens toward the single most likely token (deterministic), high flattens it (more random). Top-k keeps only the k most probable tokens before sampling; top-p (nucleus) keeps the smallest set of tokens whose cumulative probability exceeds p. Top-p/top-k cut off the unlikely tail; temperature reshapes what's left."]
+    ],
     tip: "Karpathy ka 'Deep Dive' video 3 ghante ka hai par LLMs ki poori mental model ek baar mein bana deta hai. Notes banate hue dekho."
   },
 
@@ -106,6 +115,15 @@ RM.addTopics({
       ["Introducing Contextual Retrieval (Anthropic)", "https://www.anthropic.com/news/contextual-retrieval", "article"],
       ["Patterns for Building LLM-based Systems and Products (Eugene Yan)", "https://eugeneyan.com/writing/llm-patterns/", "article"]
     ],
+    ex: [
+      ["For 10 failed answers from a RAG app, label each as a retrieval miss (right chunk never retrieved) or a generation miss (right chunk retrieved, answer still wrong). Tally the split.", "A labelled table and a count. The split tells you where to spend effort: mostly retrieval misses -> fix chunking/embeddings/reranking; mostly generation misses -> fix the prompt/grounding. Guessing without this split is how teams waste weeks."],
+      ["Add citations to your RAG answers: make the model quote the source chunk id for each claim, then spot-check 10 answers for a claim with no supporting chunk.", "Answers that cite, plus at least one caught case where a 'fact' had no backing chunk (a hallucination the citation exposed). Citations are both a UX feature and a debugging tool."]
+    ],
+    iv: [
+      ["Walk me through a RAG pipeline end to end.", "Ingestion (offline): parse the sources, chunk with metadata, embed the chunks, and upsert into a vector store (plus a keyword/graph index if exact lookups matter). Query (online): optionally rewrite/route the query, embed it, retrieve top-k (hybrid: BM25 + dense fused with RRF), rerank the shortlist with a cross-encoder, assemble the top chunks into the prompt with citations, generate the answer, and log the trace. Around it sit evals, caching and monitoring."],
+      ["A RAG system gives confident but wrong answers. How do you debug it?", "First split retrieval from generation: check whether the correct chunk was even retrieved. If not, it's a retrieval problem — inspect chunking (is the fact split or buried?), the embedding model, top-k, and add a reranker if results are close but mis-ordered. If the right chunk was retrieved and the answer is still wrong, it's generation — tighten the prompt to answer only from context and abstain otherwise, lower temperature, and check the context isn't too long/noisy. Measure with RAGAS (context recall for retrieval, faithfulness for generation) so the diagnosis is data-backed."],
+      ["When is RAG the wrong tool?", "When the task doesn't need external knowledge (pure reasoning or formatting — prompt or fine-tune instead), when the corpus is small enough to fit in context (just stuff it), when answers need structure/relationships better served by a graph or SQL, or when behaviour (not knowledge) is the gap — that's a fine-tuning problem. RAG shines when the model needs fresh or private facts that live in documents and must be grounded and citable."]
+    ],
     tip: "RAG ki har galti ko do dabbon mein daalo: sahi document mila hi nahi, ya mila par jawaab galat bana. Fix dono ke bilkul alag hote hain."
   },
 
@@ -149,6 +167,15 @@ RM.addTopics({
       ["Hugging Face AI Agents Course", "https://huggingface.co/learn/agents-course", "course"],
       ["LLM Powered Autonomous Agents (Lilian Weng)", "https://lilianweng.github.io/posts/2023-06-23-agent/", "article"],
       ["Agents (Chip Huyen)", "https://huyenchip.com/2025/01/07/agents.html", "article"]
+    ],
+    ex: [
+      ["Write a minimal agent loop (no framework): a while loop that lets the model call 2-3 tools, observe results, and finish. Add a hard step cap.", "A readable loop showing the model deciding an action, a tool executing, the result fed back, and termination — plus a cap so it can't run forever. Building this once makes every framework's abstractions obvious."],
+      ["Take a task you'd reach for an agent on and redesign it as a fixed workflow instead. Decide honestly which is better and why.", "An explicit comparison. If the steps are known and ordered, the workflow wins on cost and reliability; the agent only earns its keep when routing/iteration is genuinely open-ended. Showing this judgement is the point."]
+    ],
+    iv: [
+      ["What is the ReAct pattern?", "ReAct interleaves Reasoning and Acting: the model reasons about what to do, takes an action (calls a tool), observes the result, then reasons again with that new information, looping until it can answer. It adapts to what tools actually return — if a lookup fails, it can change course — which a single plan-then-execute pass can't. The cost is more LLM calls and a risk of loops, so you cap steps."],
+      ["When should you NOT build an agent?", "When a simpler pattern solves it. Agents add latency, cost and failure surface (loops, bad tool calls, state issues). If the task is a known, fixed sequence, a deterministic workflow or a single augmented LLM is cheaper and more reliable. Anthropic's rule in 'Building effective agents' is to use the simplest thing that works and add agentic autonomy only when the problem truly needs open-ended routing or iteration."],
+      ["What makes a tool easy for a model to use well?", "A clear, specific name and description; a small number of well-typed parameters with descriptions and sensible defaults; outputs that are concise and informative (including good error messages the model can recover from); and narrow scope so each tool does one thing. Overlapping, vague, or huge-output tools confuse the model. Design tools like you'd design an API for a careful but literal-minded junior engineer."]
     ],
     tip: "Pehle simple workflow se problem solve karne ki koshish karo, agent tab banao jab zaroorat ho. 'Building effective agents' ka yahi sabse bada sabak hai."
   },
@@ -207,6 +234,15 @@ RM.addTopics({
       ["LLM Course (Maxime Labonne)", "https://github.com/mlabonne/llm-course", "course"],
       ["Unsloth documentation", "https://docs.unsloth.ai/", "docs"],
       ["QLoRA: Efficient Finetuning of Quantized LLMs", "https://arxiv.org/abs/2305.14314", "paper"]
+    ],
+    ex: [
+      ["Format 20 examples into a chat template for an instruct model, then show what breaks if you feed raw 'question: ... answer: ...' text instead.", "Correctly structured role-tagged messages matching the model's template, and an understanding that a mismatched template degrades or confuses an instruct model because it was post-trained on that exact format."],
+      ["QLoRA fine-tune a small model on a tiny task, then evaluate it against the base model on a held-out set. Report whether it actually helped.", "A before/after number on held-out data (not training data) and an honest verdict — sometimes the fine-tune doesn't beat the base, and knowing that is the skill. Note the rank, alpha and trainable-param count you used."]
+    ],
+    iv: [
+      ["Explain LoRA and why it's efficient.", "LoRA freezes the pretrained weight W and learns a low-rank update W' = W + (alpha/r)·B·A, where A and B are small matrices of rank r << the weight dimension. Only A and B train, cutting trainable parameters by orders of magnitude and memory with them, and at inference you can merge B·A into W so there's no added latency. It works because the adaptation needed for a narrow task is itself low-rank."],
+      ["LoRA vs QLoRA vs full fine-tuning — how do you choose?", "Full fine-tuning updates all weights: maximum capacity, maximum compute and memory, and risks catastrophic forgetting — reserve it for large shifts with lots of data and budget. LoRA trains small adapters on a full-precision frozen base: ~90%+ of full-FT quality at a fraction of cost, the default for most adaptation. QLoRA goes further by quantizing the frozen base to 4-bit so you can fine-tune big models on a single consumer GPU, trading a little base-model precision for huge memory savings. Pick the cheapest one that clears your eval bar."],
+      ["When should you fine-tune at all, versus prompt or RAG?", "Prompt first (free, fast). Use RAG when the gap is missing knowledge that lives in documents. Fine-tune when the gap is behaviour or format that prompting can't reliably pin down — strict output schemas, a consistent style/persona, or running a narrow task cheaply on a small model. Fine-tune only after prompting and RAG have plateaued on your eval set, because it's the most expensive to build and maintain."]
     ],
     tip: "Fine-tune tabhi karo jab eval set pe prompt aur RAG dono haar chuke hon. Data quality, hyperparameters se kahin zyada matter karti hai."
   },

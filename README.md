@@ -1,19 +1,23 @@
 # roadmaps
 
-Four career roadmaps on one static site, each built from scratch with the best free resource for every topic, projects with clear "done when" criteria, and progress you can tick off from any device.
+Six career roadmaps on one static site, each built from scratch with the best free resource for every topic, hands-on exercises, interview-question flip-cards, projects with clear "done when" criteria, and progress you can tick off from any device.
 
 | Line | Phases | Core topics | Extra topics | Projects | Core items |
 |---|---|---|---|---|---|
 | Data Scientist (DS) | 12 | 37 | 16 | 11 | 332 |
 | ML Engineer (MLE) | 11 | 50 | 9 | 10 | 411 |
 | AI Engineer (AI) | 11 | 38 | 8 | 10 | 322 |
+| Gen AI (GAI) | 10 | 27 | 5 | 9 | 233 |
 | Forward Deployed Engineer (FDE) | 10 | 46 | 4 | 10 | 362 |
+| Resume / Projects (CV) | 8 | 12 | 12 | 7 | 123 |
 
-Every topic has one clear place to learn it. For 51 topics that is a Hindi YouTube source (CampusX, Krish Naik Hindi, Gate Smashers, TrainWithShubham, Chai aur Code and others) with a note on which videos to watch. For the rest it is the best free English course or book, since no Hindi source is good enough there yet. One "go deeper" link sits under each pick, and anything else is folded away.
+Every topic has one clear place to learn it. For 52 topics that is a Hindi YouTube source (CampusX, Krish Naik Hindi, Gate Smashers, TrainWithShubham, Chai aur Code and others) with a note on which videos to watch. For the rest it is the best free English course or book, since no Hindi source is good enough there yet. One "go deeper" link sits under each pick, and anything else is folded away.
+
+**Learn, then prove it.** Many topics now carry two extra sections: **Exercises** (a prompt plus "what a good solution shows", revealed on demand) and **Interview questions** (click a card to flip to a model answer). There is also a dedicated **Practice** mode — pick a line or all lines, and it serves interview cards one at a time: reveal the answer, self-score "I knew it" or "Didn't know", and get a recall score at the end with a "review missed" pass. The **Resume / Projects** line is personal: one phase per project on the CV, each taught from the basics up and drilled with the exact questions an interviewer asks, so nothing on the resume is ever a surprise.
 
 Each phase separates the core path from optional topics ("Extra, when you have time"). Progress, pace and the next stop only count the core path, and one topic on each line is marked "You are here".
 
-Topics live in one shared library, so 58 of them are interchanges used by two or more lines: tick an item once and it counts everywhere.
+Topics live in one shared library, so 67 of them are interchanges used by two or more lines: tick an item once and it counts everywhere.
 
 No build step and no dependencies. It is plain HTML, CSS and JavaScript.
 
@@ -67,8 +71,9 @@ Security notes:
 - **A weekly goal you can hit in a bad week.** Set it in Settings. Consistency beats intensity.
 - **Never miss twice.** One missed day is normal. The Today page nudges you after two.
 - **Notes.** Every topic and project has a notes box for repo links, write-ups, or what finally clicked. Notes sync too.
+- **Practice before interviews.** Open **Practice** from the top bar (or "Practice this line" on any line). Read the question, answer out loud, reveal, and self-score honestly. Finish the set for a recall score, then run a "review missed" pass. The score is session-only; it is a drill, not a grade.
 
-Keyboard: press `/` on a line page to jump to the filter box.
+Keyboard: press `/` on a line page to jump to the filter box, and `Space` in Practice to reveal the answer.
 
 ## Editing and adding content
 
@@ -77,6 +82,7 @@ Topics live in `data/topics/*.js` and roadmaps in `data/roadmaps/*.js`. The form
 - **Progress is keyed by item text.** Rewording an item resets that one tick. Reordering items, topics or phases is always safe. Renaming a topic id or project id resets its ticks, so keep ids stable.
 - **Add a topic:** add it to any topic file, then list its id in a phase of one or more roadmaps, under `topics` for the core path or `extra` for optional.
 - **Hindi picks:** set `hi: ["Channel: playlist", "url", "which videos to watch"]` on a topic. Playlist links were verified when added. A few picks are YouTube searches pre-filled with the channel and topic, used where the exact playlist link could not be verified; replace them with the playlist URL once you find it.
+- **Exercises and interview cards:** add `ex: [["prompt", "what a good solution shows"], ...]` and `iv: [["question", "model answer"], ...]` to any topic. Both are optional, render inside the topic, and are validated by `validate.mjs`. Interview cards also feed the Practice page automatically — any topic on a line contributes its `iv` cards to that line's practice set.
 - **Add a roadmap** (for example Software Engineer or Full Stack): copy a roadmap file, change `id`, `code`, `title`, `color`, `colorDark` and `summary`, build the phases mostly from existing topic ids, then add one `<script>` line for the new file in `index.html`. Most of a software engineering or full-stack path already exists as topics (Python, DSA, OS, networking, databases, system design, web, TypeScript, React, APIs, testing, Docker, CI/CD).
 - **Check before pushing:** `node scripts/validate.mjs` loads the data exactly as the site does and reports unknown ids, duplicates, bad links and files that `index.html` forgets to load. If the data has a problem, the site itself also shows a notice at the top.
 
@@ -99,10 +105,10 @@ Then open <http://localhost:8000>. Browser storage is separate per address, so l
 
 ```
 index.html                   page shell, data registry, script order
-assets/app.js                rendering, progress, stats, gist sync
+assets/app.js                rendering, progress, stats, practice mode, gist sync
 assets/style.css             transit-line visual system, light and dark
-data/topics/*.js             shared topic library (items, resources, study tips)
-data/roadmaps/*.js           the four lines: phases, topic ids, projects
+data/topics/*.js             shared topic library (items, resources, tips, exercises, interview cards)
+data/roadmaps/*.js           the six lines: phases, topic ids, projects
 scripts/validate.mjs         data validator (Node, no packages)
 scripts/check_links.py       link checker (Python standard library)
 docs/                        preview images for this README
