@@ -32,8 +32,10 @@
   --r-sm: 10px;
   --r: 14px;
   --r-lg: 20px;
-  --lc: #635BFF;
-  --onc: #FFFFFF;
+  --accent: #6C63FF;
+  --on-accent: #FFFFFF;
+  --lc: var(--accent);
+  --onc: var(--on-accent);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -82,12 +84,9 @@
   --shadow-lg: 0 30px 68px -32px rgba(0, 0, 0, 0.9);
 }
 
-/* Line colour: every element with data-line resolves its own --lc / --onc. */
-[data-line] { --lc: var(--l-light); --onc: var(--on-light); }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) [data-line] { --lc: var(--l-dark); --onc: var(--on-dark); }
-}
-:root[data-theme="dark"] [data-line] { --lc: var(--l-dark); --onc: var(--on-dark); }
+/* One accent for the whole site: the per-line colours injected on [data-line] are
+   intentionally ignored so everything shares a single, minimal indigo. */
+[data-line] { --lc: var(--accent); --onc: var(--on-accent); }
 
 /* ---------- base ---------- */
 
@@ -469,15 +468,23 @@ main:focus { outline: none; }
   min-height: 50px; padding: 11px 16px;
 }
 .row::-webkit-details-marker { display: none; }
-.row:hover .row-title { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
-.row-mark {
-  flex: none; width: 14px; height: 14px; border-radius: 50%;
-  border: 2px solid var(--ink-3); background: var(--surface);
+.row:hover .row-title { color: var(--ink); }
+/* A rotating disclosure chevron replaces the old bullet marker. */
+.row::after {
+  content: ""; flex: none; width: 7px; height: 7px; margin-left: 2px;
+  border-right: 2px solid var(--ink-3); border-bottom: 2px solid var(--ink-3);
+  transform: rotate(-45deg); transition: transform 200ms ease, border-color 150ms ease;
 }
-[data-state="partial"] > .row .row-mark { border-color: var(--lc); background: linear-gradient(90deg, var(--lc) 50%, var(--surface) 50%); }
-[data-state="done"] > .row .row-mark { border-color: var(--lc); background: var(--lc); }
-.row-title { flex: 1 1 auto; min-width: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
-.row .count { flex: none; font-size: 14px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.topic[open] > .row::after, .project[open] > .row::after { transform: rotate(45deg); border-color: var(--lc); }
+.row:hover::after { border-color: var(--ink-2); }
+.row-mark { display: none; }
+/* Done / partial state reads through a subtle left accent, not a bullet. */
+[data-state="partial"] > .row, [data-state="done"] > .row { box-shadow: inset 3px 0 0 var(--lc); }
+.row-title { flex: 1 1 auto; min-width: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; transition: color 150ms ease; }
+.row .count {
+  flex: none; font-size: 13px; color: var(--ink-3); font-variant-numeric: tabular-nums;
+  padding: 3px 9px; border-radius: 999px; background: var(--soft);
+}
 .here-tag {
   display: none; flex: none; align-items: center;
   padding: 3px 9px; border-radius: 999px; background: var(--lc); color: var(--onc);
