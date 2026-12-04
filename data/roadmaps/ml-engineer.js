@@ -9,8 +9,8 @@ RM.addRoadmap({
   phases: [
     {
       title: "Start here",
-      note: "Pehle system, phir syllabus. Jo pehle se aata hai use calibration mode mein mark karo, taaki roadmap tumhare asli level se shuru ho.",
-      topics: ["learning-system", "role-mle"]
+      note: "Jo pehle se aata hai use calibration mode mein mark karo, taaki roadmap tumhare asli level se shuru ho.",
+      topics: ["role-mle"]
     },
     {
       title: "Software engineering foundations",

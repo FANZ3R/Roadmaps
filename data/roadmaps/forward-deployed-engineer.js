@@ -10,7 +10,7 @@ RM.addRoadmap({
     {
       title: "Start here",
       note: "FDE ka core skill hai vague problem ko concrete plan mein todna. Code se pehle ye muscle banao, aur jo pehle se aata hai use calibration mode mein mark karo.",
-      topics: ["learning-system", "fde-role"],
+      topics: ["fde-role"],
       projects: [{
         id: "fde-decomposition-drills",
         title: "Decomposition drills",

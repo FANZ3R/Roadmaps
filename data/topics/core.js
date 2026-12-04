@@ -18,27 +18,6 @@
   Resource kinds: course, book, video, docs, article, practice, repo, paper, tool.
 */
 RM.addTopics({
-  "learning-system": {
-    title: "How to learn (and not quit this time)",
-    subs: [
-      "Fix a weekly schedule: 3 to 5 study blocks you actually protect",
-      "Set a minimum daily dose: 25 focused minutes counts, zero does not",
-      "Active recall: close the tab and write what you learned from memory",
-      "Spaced repetition: an Anki deck for formulas, definitions and gotchas",
-      "Feynman check: explain each topic in five plain sentences in your notes",
-      "Build over watch: every topic ends in code, a derivation or a write-up",
-      "Weekly review ritual: update this tracker and pick next week's topics",
-      "Never miss twice: one missed day is fine, two in a row is the warning sign"
-    ],
-    res: [
-      ["Learning How to Learn (Coursera, free to audit)", "https://www.coursera.org/learn/learning-how-to-learn", "course"],
-      ["How to write good prompts: spaced repetition (Andy Matuschak)", "https://andymatuschak.org/prompts/", "article"],
-      ["Augmenting Long-term Memory (Michael Nielsen)", "http://augmentingcognition.com/ltm.html", "article"],
-      ["Anki", "https://apps.ankiweb.net/", "tool"]
-    ],
-    tip: "Motivation pe bharosa mat karo, system pe karo. Roz ka chhota target rakho taaki bura din bhi zero na jaaye. Har Sunday 15 minute ka review: kya hua, next kya."
-  },
-
   "role-ds": {
     title: "The data scientist role, clearly",
     subs: [

@@ -18,8 +18,8 @@ RM.addRoadmap({
   phases: [
     {
       title: "Start here",
-      note: "Pehle system, phir syllabus. Is phase ko ek hafte mein khatam karo: schedule fix karo, notes setup karo, aur jo pehle se aata hai use calibration mode mein honestly mark karo.",
-      topics: ["learning-system", "role-ds"]
+      note: "Jo pehle se aata hai use calibration mode mein honestly mark karo, taaki roadmap tumhare asli level se shuru ho.",
+      topics: ["role-ds"]
     },
     {
       title: "Programming foundations",

@@ -9,8 +9,8 @@ RM.addRoadmap({
   phases: [
     {
       title: "Start here",
-      note: "Pehle system, phir syllabus. Har topic ke andar ab exercises aur interview cards hain — padhne ke baad reveal karke khud ko test karo. Jo pehle se aata hai, calibration mode mein mark karo.",
-      topics: ["learning-system", "role-ai"]
+      note: "Har topic ke andar exercises aur interview cards hain — padhne ke baad reveal karke khud ko test karo. Jo pehle se aata hai, calibration mode mein mark karo.",
+      topics: ["role-ai"]
     },
     {
       title: "Foundations you can't skip",

@@ -13,7 +13,7 @@ RM.addRoadmap({
     {
       title: "Start here: the rule",
       note: "Rule: agar ye resume pe hai, to tum ise basics se samjha sakte ho. Har project topic ke andar interview cards hain — Practice mode mein inhe tab tak drill karo jab tak bina soche jawaab na aaye.",
-      topics: ["learning-system", "role-ai"]
+      topics: ["role-ai"]
     },
     {
       title: "Hybrid RAG chatbot (flagship)",
